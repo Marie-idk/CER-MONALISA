@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mona Lisa Investigation: Digital Case File</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --text-light: #f8fafc;
+            --accent-blue: #38bdf8;
+            --accent-red: #ef4444;
+            --border-color: #334155;
+            --font-ui: 'Inter', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: var(--font-ui);
+            height: 100vh;
+            overflow: hidden;
+            margin: 0;
+            display: flex;
+        }
+
+        /* Sidebar Navigation */
+        aside {
+            width: 260px;
+            background-color: #020617;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(56, 189, 248, 0.1);
+            color: var(--accent-blue);
+        }
+
+        .nav-item.active {
+            background-color: var(--accent-blue);
+            color: #0f172a;
+        }
+        
+        .nav-item.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Main Content Area */
+        main {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 2rem 3rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1, h2, h3 {
+            font-family: var(--font-ui);
+        }
+
+        /* Cards */
+        .data-card {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: border-color 0.2s;
+        }
+        .data-card:hover {
+            border-color: var(--accent-blue);
+        }
+
+        /* Suspect Profiles */
+        .suspect-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .suspect-img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #334155;
+            cursor: zoom-in;
+            transition: transform 0.2s;
+        }
+        .suspect-img:hover {
+            transform: scale(1.05);
+            border-color: var(--accent-blue);
+        }
+
+        /* Evidence Files */
+        .evidence-row {
+            display: flex;
+            align-items: flex-start;
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            margin-bottom: 10px;
+            padding: 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .evidence-row:hover {
+            background-color: #273549;
+            transform: translateX(5px);
+        }
+        .evidence-row.revealed {
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .evidence-img {
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            background-color: #000;
+            border-radius: 4px;
+            border: 1px solid #475569;
+            flex-shrink: 0;
+            margin-right: 1.5rem;
+            cursor: zoom-in;
+            transition: border-color 0.2s;
+        }
+        .evidence-img:hover {
+            border-color: var(--accent-blue);
+        }
+
+        /* Lightbox Modal */
+        #lightbox {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        #lightbox.open {
+            display: flex;
+            animation: fadeIn 0.2s ease-out;
+        }
+        #lightbox-img {
+            max-width: 90%;
+            max-height: 80%;
+            border: 2px solid #334155;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            border-radius: 4px;
+        }
+        .close-lightbox {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: white;
+            font-size: 3rem;
+            cursor: pointer;
+            z-index: 110;
+        }
+        .lightbox-caption {
+            color: #94a3b8;
+            margin-top: 1rem;
+            font-family: var(--font-code);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 1.2rem;
+        }
+
+        /* Form Elements */
+        input, textarea, select {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            color: white;
+            padding: 12px;
+            border-radius: 6px;
+            width: 100%;
+            font-family: var(--font-code);
+            margin-top: 8px;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+        }
+
+        /* Utility */
+        .badge {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background-color: #334155;
+            color: #cbd5e1;
+            font-family: var(--font-code);
+            text-transform: uppercase;
+        }
+        .badge-red { background-color: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+        .badge-blue { background-color: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside>
+        <div class="mb-8 flex items-center space-x-3">
+            <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center font-bold text-white">PD</div>
+            <div>
+                <div class="font-bold text-sm tracking-wide text-white">PARIS POLICE</div>
+                <div class="text-xs text-blue-400 font-mono">ARCHIVE: 1911</div>
+            </div>
+        </div>
+
+        <nav>
+            <div id="nav-1" class="nav-item active">
+                <span>01. Case Briefing</span>
+            </div>
+            <div id="nav-2" class="nav-item">
+                <span>02. Suspect Database</span>
+            </div>
+            <div id="nav-3" class="nav-item">
+                <span>03. Evidence Log</span>
+            </div>
+            <div id="nav-4" class="nav-item locked">
+                <span>04. Final Report</span>
+            </div>
+        </nav>
+
+        <div class="mt-auto pt-6 border-t border-slate-700">
+            <div class="text-xs text-slate-500 mb-1">CURRENT INVESTIGATOR</div>
+            <div class="font-mono text-sm text-white font-bold">Detective</div>
+            <div class="text-xs text-slate-500 mt-4">PROGRESS</div>
+            <div class="w-full bg-slate-700 h-2 rounded-full mt-2 overflow-hidden">
+                <div id="progress-bar" class="bg-blue-500 h-full w-1/4 transition-all duration-300"></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main id="main-content">
+        <!-- Content injected via JS -->
+    </main>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox">
+        <span class="close-lightbox">&times;</span>
+        <img id="lightbox-img" src="" alt="Enlarged Evidence">
+        <div id="lightbox-cap" class="lightbox-caption">Evidence Item</div>
+    </div>
+
+<script>
+/**
+ * Game Module
+ * Encapsulated logic for the CER Assignment
+ */
+const Game = (function() {
+    
+    // --- DATA ---
+    const state = {
+        currentStep: 1,
+        maxStepReached: 1,
+        evidenceFound: [],
+        
+        suspects: [
+            {
+                id: 'S1',
+                name: 'Vincenzo Peruggia',
+                alias: 'The Worker',
+                image: 'https://static.wixstatic.com/media/b2863d_048207dc7a0d484ba529c1f805465f62~mv2.png',
+                bio: `An Italian glazier who helped install the protective glass cases at the Louvre. He is an intense patriot who often complains about "stolen Italian heritage."\n\nPhysical Note: Personnel files note he is left-handed and has a distinctive crescent-shaped scar on his thumb from a glass-cutting accident.`,
+                clue: 'Motive: Nationalism'
+            },
+            {
+                id: 'S2',
+                name: 'Eduardo de Balfierno',
+                alias: 'The Con Man',
+                image: 'https://static.wixstatic.com/media/b2863d_d26f42c18ee74dbc995174c96d06db7a~mv2.png',
+                bio: `A smooth-talking Argentine mastermind. Intelligence reports suggest he has contacted a forger named Yves Chaudron. His alleged plan involves selling copies of the masterpiece to wealthy Americans.`,
+                clue: 'Motive: Profit / Fraud'
+            },
+            {
+                id: 'S3',
+                name: 'J.P. Morgan',
+                alias: 'The Tycoon',
+                image: 'https://static.wixstatic.com/media/b2863d_487d7ce9532c4813a5b53b8fe365aa1a~mv2.png',
+                bio: `One of the wealthiest men in the world. He is currently building a private library in New York. He is rumored to pay any price for rare artifacts, but is strictly a businessman.`,
+                clue: 'Motive: Collection'
+            }
+        ],
+
+        evidence: [
+            {
+                id: 'EV-01',
+                title: 'Intercepted Telegram',
+                type: 'COMMUNICATION',
+                image: 'https://static.wixstatic.com/media/b2863d_a8485514a232435697b34be0c98bbf7e~mv2.png',
+                desc: `TO: J.P. Morgan (Paris Office)\nFROM: J.P. Morgan (New York HQ)\nDATE: August 22, 1911 (10:00 AM EST)\n\nMESSAGE: "Delayed in New York. Will depart for Paris on September 1st. Do not purchase the tapestry until I arrive."`
+            },
+            {
+                id: 'EV-02',
+                title: 'The "Florence" Letter',
+                type: 'DOCUMENT',
+                image: 'https://static.wixstatic.com/media/b2863d_31ec2fe696c74cd79ec0ef1038dcca4c~mv2.png',
+                desc: `A letter sent to an antique dealer in Florence, Italy. The handwriting is crude.\n\nEXCERPT: "The work of the great master suffers in that cold museum. I have taken her. I will return the stolen soul to the country of her birth. It is my duty as a son of Italy."`
+            },
+            {
+                id: 'EV-03',
+                title: 'Global Market Report',
+                type: 'INTELLIGENCE',
+                image: 'https://static.wixstatic.com/media/b2863d_e2b8503cb69e470b81b4de5d37b5c7e7~mv2.png',
+                desc: `Surveillance of the black market in 1912 shows zero sales of "Mona Lisa" copies to private collectors in the Americas.\n\nIntelligence suggests the "mass forgery" plot never happened or was a complete fabrication.`
+            },
+            {
+                id: 'EV-04',
+                title: 'Forensic Report: 23-B',
+                type: 'LATENT PRINT',
+                image: 'https://static.wixstatic.com/media/b2863d_59606398ae744a6abbfb8bc239f3a69d~mv2.png',
+                desc: `A single, clear thumbprint was recovered from the glass frame abandoned in the stairwell.\n\nThe print shows a loop pattern with a visible scar tissue disruption running diagonally across the pad. (Cross-reference with employee medical records required).`
+            }
+        ]
+    };
+
+    // --- DOM REFERENCES ---
+    const dom = {
+        main: document.getElementById('main-content'),
+        navItems: [1,2,3,4].map(n => document.getElementById(`nav-${n}`)),
+        progress: document.getElementById('progress-bar'),
+        lightbox: document.getElementById('lightbox'),
+        lightboxImg: document.getElementById('lightbox-img'),
+        lightboxCap: document.getElementById('lightbox-cap'),
+        lightboxClose: document.querySelector('.close-lightbox')
+    };
+
+    // --- INITIALIZATION ---
+    function init() {
+        dom.navItems.forEach((el, index) => {
+            el.addEventListener('click', () => goToStep(index + 1));
+        });
+        dom.lightbox.addEventListener('click', closeLightbox);
+        dom.lightboxClose.addEventListener('click', closeLightbox);
+        renderUI();
+        updateNav();
+    }
+
+    // --- NAVIGATION LOGIC ---
+    function goToStep(step) {
+        if (step > state.maxStepReached && step > state.currentStep + 1) return;
+        if (step === 4 && state.evidenceFound.length < 4) {
+            alert("CASE LOCKED: You must examine all 4 evidence files before filing a report.");
+            return;
+        }
+
+        state.currentStep = step;
+        if (step > state.maxStepReached) state.maxStepReached = step;
+        renderUI();
+        updateNav();
+    }
+
+    function updateNav() {
+        dom.navItems.forEach((el, idx) => {
+            const stepNum = idx + 1;
+            el.classList.remove('active', 'locked');
+            if (stepNum === state.currentStep) el.classList.add('active');
+            if (stepNum === 4 && state.evidenceFound.length < 4) el.classList.add('locked');
+        });
+        dom.progress.style.width = `${(state.currentStep / 4) * 100}%`;
+    }
+
+    // --- LIGHTBOX LOGIC ---
+    function openLightbox(src, caption) {
+        dom.lightboxImg.src = src;
+        dom.lightboxCap.innerText = caption;
+        dom.lightbox.classList.add('open');
+    }
+
+    function closeLightbox(e) {
+        if (e.target !== dom.lightboxImg) {
+            dom.lightbox.classList.remove('open');
+        }
+    }
+
+    // --- RENDERING ---
+    function renderUI() {
+        dom.main.innerHTML = '';
+        const container = document.createElement('div');
+        container.className = 'fade-in';
+
+        if (state.currentStep === 1) renderBriefing(container);
+        else if (state.currentStep === 2) renderSuspects(container);
+        else if (state.currentStep === 3) renderEvidence(container);
+        else if (state.currentStep === 4) renderReport(container);
+        
+        dom.main.appendChild(container);
+    }
+
+    function renderBriefing(container) {
+        container.innerHTML = `
+            <div class="mb-6 border-b border-slate-700 pb-4">
+                <h1 class="text-3xl font-bold text-white mb-2">Incident Report: 1911-A</h1>
+                <p class="text-slate-400 font-mono">LOCATION: Louvre Museum, Paris // DATE: August 21, 1911</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="data-card border-l-4 border-l-blue-500 h-full flex flex-col justify-center">
+                    <h3 class="text-xl font-bold text-white mb-4">The Incident</h3>
+                    <p class="text-slate-300 mb-4 leading-relaxed">
+                        The <strong>Mona Lisa</strong> has vanished. The theft occurred on a Monday morning (Aug 21) when the museum was closed for cleaning.
+                        <br><br>
+                        <strong>Key Facts:</strong>
+                        <ul class="list-disc ml-6 mt-2 text-slate-300 space-y-2">
+                            <li>No alarms were triggered.</li>
+                            <li>No forced entry was detected (doors/windows intact).</li>
+                            <li>Guards assumed the painting was with photographers.</li>
+                        </ul>
+                    </p>
+                </div>
+                <div class="relative group cursor-zoom-in" id="briefing-img-container">
+                    <div class="absolute inset-0 bg-blue-500 opacity-0 group-hover:opacity-20 transition-opacity rounded-lg pointer-events-none"></div>
+                    <img src="https://static.wixstatic.com/media/b2863d_ee131141c530474e9609cc394ec6bc6e~mv2.webp" class="w-full h-full object-cover rounded-lg border border-slate-700 shadow-2xl" alt="Mona Lisa Incident Photo">
+                    <div class="absolute bottom-2 left-2 bg-black/70 px-2 py-1 rounded text-xs text-white font-mono pointer-events-none">EXHIBIT A (CLICK TO ENLARGE)</div>
+                </div>
+            </div>
+            <button id="btn-start" class="mt-8 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded transition-colors w-full md:w-auto">
+                Open Suspect Database &rarr;
+            </button>
+        `;
+        container.querySelector('#briefing-img-container').addEventListener('click', () => {
+            openLightbox('https://static.wixstatic.com/media/b2863d_ee131141c530474e9609cc394ec6bc6e~mv2.webp', 'Crime Scene: The Empty Wall');
+        });
+        container.querySelector('#btn-start').addEventListener('click', () => goToStep(2));
+    }
+
+    function renderSuspects(container) {
+        container.innerHTML = `<h2 class="text-2xl font-bold text-white mb-6">Subject Database</h2>`;
+        const grid = document.createElement('div');
+        grid.className = 'suspect-grid';
+
+        state.suspects.forEach(s => {
+            const card = document.createElement('div');
+            card.className = 'data-card';
+            card.innerHTML = `
+                <div class="flex items-start mb-4">
+                    <img src="${s.image}" class="suspect-img mr-4" alt="${s.name}" title="Click to Enlarge">
+                    <div>
+                        <h3 class="font-bold text-lg text-white">${s.name}</h3>
+                        <span class="badge badge-red">${s.alias}</span>
+                    </div>
+                </div>
+                <div class="space-y-3 text-sm">
+                    <div>
+                        <span class="text-slate-500 block text-xs uppercase font-bold">Dossier</span>
+                        <span class="text-slate-300 leading-snug whitespace-pre-wrap">${s.bio}</span>
+                    </div>
+                    <div>
+                            <span class="text-slate-500 block text-xs uppercase font-bold mt-2">Police Theory</span>
+                            <span class="text-blue-400 font-mono text-xs">${s.clue}</span>
+                    </div>
+                </div>
+            `;
+            card.querySelector('img').addEventListener('click', () => openLightbox(s.image, s.name));
+            grid.appendChild(card);
+        });
+
+        container.appendChild(grid);
+        const btn = document.createElement('button');
+        btn.className = "mt-4 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded transition-colors";
+        btn.innerHTML = "Proceed to Evidence Log &rarr;";
+        btn.onclick = () => goToStep(3);
+        container.appendChild(btn);
+    }
+
+    function renderEvidence(container) {
+        container.innerHTML = `
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-white">Digital Evidence Log</h2>
+                <span class="badge badge-blue text-sm">${state.evidenceFound.length}/4 DECRYPTED</span>
+            </div>
+            <p class="text-slate-400 mb-4 text-sm">Review these items. Click images to inspect details.</p>
+        `;
+        const list = document.createElement('div');
+        list.id = "evidence-list";
+
+        state.evidence.forEach(ev => {
+            const isRevealed = state.evidenceFound.includes(ev.id);
+            const row = document.createElement('div');
+            row.className = `evidence-row ${isRevealed ? 'revealed' : ''}`;
+
+            if (isRevealed) {
+                row.innerHTML = `
+                    <div class="flex items-start w-full">
+                        <img src="${ev.image}" class="evidence-img" alt="Evidence Item" title="Click to Enlarge">
+                        <div class="flex-grow">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="badge badge-blue">${ev.type}</span>
+                                <span class="font-bold text-blue-200">${ev.title}</span>
+                            </div>
+                            <p class="text-sm text-slate-300 font-mono leading-relaxed mt-2 whitespace-pre-wrap">${ev.desc}</p>
+                        </div>
+                    </div>
+                `;
+                row.querySelector('img').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openLightbox(ev.image, ev.title);
+                });
+            } else {
+                row.innerHTML = `
+                    <div class="flex items-center w-full">
+                        <div class="bg-slate-700 p-2 rounded mr-4">🔒</div>
+                        <div>
+                            <div class="font-mono text-slate-400">ENCRYPTED FILE: ${ev.id}</div>
+                            <div class="text-xs text-slate-500">Tap to decrypt content</div>
+                        </div>
+                    </div>
+                `;
+                row.addEventListener('click', () => {
+                    if (!state.evidenceFound.includes(ev.id)) {
+                        state.evidenceFound.push(ev.id);
+                        renderEvidence(container);
+                        updateNav();
+                    }
+                });
+            }
+            list.appendChild(row);
+        });
+
+        container.appendChild(list);
+        const btn = document.createElement('button');
+        btn.className = "mt-8 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+        btn.innerHTML = "Compile Final Report &rarr;";
+        if (state.evidenceFound.length < 4) btn.disabled = true;
+        btn.onclick = () => goToStep(4);
+        container.appendChild(btn);
+    }
+
+    function renderReport(container) {
+        container.innerHTML = `
+            <h2 class="text-2xl font-bold text-white mb-2">Final Investigation Report</h2>
+            <p class="text-slate-400 mb-6">Format: C-E-R (Claim, Evidence, Reasoning)</p>
+            <form id="cer-form" class="bg-slate-800 p-6 rounded-lg border border-slate-700">
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-blue-400 uppercase mb-1">1. The Accusation (Claim)</label>
+                    <p class="text-xs text-slate-400 mb-2">Based on the facts, who stole the Mona Lisa?</p>
+                    <select id="input-claim" class="text-white">
+                        <option value="" disabled selected>Select Suspect...</option>
+                        <option value="Vincenzo Peruggia">Vincenzo Peruggia</option>
+                        <option value="Eduardo de Balfierno">Eduardo de Balfierno</option>
+                        <option value="J.P. Morgan">J.P. Morgan</option>
+                    </select>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-blue-400 uppercase mb-1">2. Key Evidence</label>
+                    <p class="text-xs text-slate-400 mb-2">Cite specific details from the log (e.g., Dates, Physical Matches).</p>
+                    <textarea id="input-evidence" rows="3" placeholder="The forensic report shows... The telegram proves..."></textarea>
+                </div>
+                <div class="mb-8">
+                    <label class="block text-sm font-bold text-blue-400 uppercase mb-1">3. Detective's Reasoning</label>
+                    <p class="text-xs text-slate-400 mb-2">Connect the evidence to the suspect. Why does this rule out the others?</p>
+                    <textarea id="input-reasoning" rows="4" placeholder="This evidence matches the suspect's profile because... The others are innocent because..."></textarea>
+                </div>
+                <div class="flex items-center justify-between border-t border-slate-700 pt-6">
+                    <div class="text-xs text-slate-500">
+                        Investigator: Student<br>
+                        Date: ${new Date().toLocaleDateString()}
+                    </div>
+                    <button type="button" id="btn-pdf" class="bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-8 rounded transition-colors flex items-center">
+                        <span class="mr-2">💾</span> Save & Download Complete Dossier
+                    </button>
+                </div>
+            </form>
+        `;
+        container.querySelector('#btn-pdf').addEventListener('click', downloadPDF);
+    }
+
+    // --- PDF GENERATION ---
+    function downloadPDF() {
+        if (!window.jspdf) {
+            alert("Error: PDF Library not fully loaded. Please refresh.");
+            return;
+        }
+
+        const claim = document.getElementById('input-claim').value;
+        const evidence = document.getElementById('input-evidence').value;
+        const reasoning = document.getElementById('input-reasoning').value;
+
+        if (!claim || !evidence || !reasoning) {
+            alert("Report incomplete. Please fill out all fields.");
+            return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        let currentY = 20;
+        const margin = 20;
+        const maxWidth = 170;
+        const pageHeight = doc.internal.pageSize.height;
+
+        const checkPageBreak = (needed) => {
+            if (currentY + needed > pageHeight - margin) {
+                doc.addPage();
+                currentY = 20;
+            }
+        };
+
+        const addSectionTitle = (title) => {
+            checkPageBreak(15);
+            doc.setFillColor(50, 80, 150);
+            doc.rect(margin, currentY, maxWidth, 8, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.text(title, margin + 2, currentY + 6);
+            doc.setTextColor(0, 0, 0);
+            currentY += 15;
+        };
+
+        const addText = (text, size = 11, font = "normal") => {
+            doc.setFont("times", font);
+            doc.setFontSize(size);
+            const lines = doc.splitTextToSize(text, maxWidth);
+            const h = lines.length * 5;
+            checkPageBreak(h + 5);
+            doc.text(lines, margin, currentY);
+            currentY += h + 5;
+        };
+
+        // Title Page
+        doc.setFillColor(40, 40, 40);
+        doc.rect(0, 0, 210, 40, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(22);
+        doc.text("FULL INVESTIGATION DOSSIER", 105, 20, null, null, "center");
+        doc.setFontSize(10);
+        doc.text("PARIS POLICE DEPARTMENT // 1911", 105, 30, null, null, "center");
+        doc.setTextColor(0, 0, 0);
+        currentY = 55;
+
+        // Meta
+        doc.setFont("helvetica", "bold");
+        doc.text(`Lead Investigator: Student`, margin, currentY);
+        doc.text(`Date: ${new Date().toLocaleDateString()}`, margin + 100, currentY);
+        currentY += 15;
+
+        // 1. Briefing
+        addSectionTitle("1. CASE BRIEFING");
+        addText("Incident: Theft of the Mona Lisa (La Gioconda)");
+        addText("Location: Louvre Museum, Paris");
+        addText("Date: August 21, 1911");
+        addText("Summary: The painting was stolen on a Monday morning when the museum was closed. No alarms, no forced entry. Security assumed it was being photographed.");
+
+        // 2. Suspects
+        addSectionTitle("2. SUSPECT DATABASE");
+        state.suspects.forEach(s => {
+            checkPageBreak(30);
+            doc.setFont("helvetica", "bold");
+            doc.text(`Subject: ${s.name} (${s.alias})`, margin, currentY);
+            currentY += 5;
+            // Clean HTML tags from bio for PDF
+            const cleanBio = s.bio.replace(/<[^>]*>/g, ' ');
+            addText(cleanBio, 10);
+            addText(`Police Note: ${s.clue}`, 10, "italic");
+            currentY += 5;
+        });
+
+        // 3. Evidence
+        addSectionTitle("3. EVIDENCE LOG");
+        state.evidence.forEach(ev => {
+            checkPageBreak(30);
+            doc.setFont("helvetica", "bold");
+            doc.text(`Item: ${ev.title} (${ev.type})`, margin, currentY);
+            currentY += 5;
+            const cleanDesc = ev.desc.replace(/<[^>]*>/g, ' ');
+            addText(cleanDesc, 10);
+            currentY += 5;
+        });
+
+        // 4. Final Report
+        addSectionTitle("4. FINAL C-E-R REPORT");
+        
+        doc.setFont("helvetica", "bold");
+        doc.text("The Accusation (Claim):", margin, currentY);
+        currentY += 6;
+        addText(claim);
+        
+        doc.setFont("helvetica", "bold");
+        doc.text("Supporting Evidence:", margin, currentY);
+        currentY += 6;
+        addText(evidence);
+        
+        doc.setFont("helvetica", "bold");
+        doc.text("Reasoning:", margin, currentY);
+        currentY += 6;
+        addText(reasoning);
+
+        // Footer
+        checkPageBreak(20);
+        currentY += 10;
+        doc.setTextColor(200, 0, 0);
+        doc.setFont("courier", "bold");
+        doc.setFontSize(16);
+        doc.text("CASE CLOSED", 105, currentY, null, null, "center");
+
+        doc.save("Mona_Lisa_Full_Dossier.pdf");
+    }
+
+    // Start
+    init();
+
+})();
+</script>
+</body>
+</html>
